@@ -53,4 +53,17 @@ class TracksState(private val mpv: MPV, private val context: Context, json: Json
     val path = if (url.startsWith("content://")) uri.openContentFd(context) else url
     mpv.command("audio-add", path ?: return, "cached")
   }
+
+  fun addSubtitleFromUrl(url: String) {
+    addTrackFromUrl("sub-add", url)
+  }
+
+  fun addAudioFromUrl(url: String) {
+    addTrackFromUrl("audio-add", url)
+  }
+
+  private fun addTrackFromUrl(command: String, url: String) {
+    val trimmedUrl = url.trim()
+    if (trimmedUrl.isNotEmpty()) mpv.command(command, trimmedUrl, "cached")
+  }
 }

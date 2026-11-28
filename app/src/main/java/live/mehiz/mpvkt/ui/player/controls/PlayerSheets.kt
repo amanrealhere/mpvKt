@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.vivvvek.seeker.Segment
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -13,6 +17,7 @@ import live.mehiz.mpvkt.ui.player.Decoder
 import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.Sheets
 import live.mehiz.mpvkt.ui.player.TrackNode
+import live.mehiz.mpvkt.ui.player.controls.components.sheets.AddTrackUrlDialog
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.AudioTracksSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.ChaptersSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.DecodersSheet
@@ -27,10 +32,12 @@ fun PlayerSheets(
   // subtitles sheet
   subtitles: ImmutableList<TrackNode>,
   onAddSubtitle: (Uri) -> Unit,
+  onAddSubtitleFromUrl: (String) -> Unit,
   onSelectSubtitle: (Int) -> Unit,
   // audio sheet
   audioTracks: ImmutableList<TrackNode>,
   onAddAudio: (Uri) -> Unit,
+  onAddAudioFromUrl: (String) -> Unit,
   onSelectAudio: (TrackNode) -> Unit,
   // chapters sheet
   chapter: Segment?,
@@ -70,6 +77,17 @@ fun PlayerSheets(
     Sheets.None -> {}
 
     Sheets.SubtitleTracks -> {
+      var showSubtitleUrlDialog by remember { mutableStateOf(false) }
+      if (showSubtitleUrlDialog) {
+        AddTrackUrlDialog(
+          onAdd = {
+            onAddSubtitleFromUrl(it)
+            showSubtitleUrlDialog = false
+          },
+          onDismissRequest = { showSubtitleUrlDialog = false },
+        )
+      }
+
       val subtitlesPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
@@ -80,6 +98,7 @@ fun PlayerSheets(
         tracks = subtitles.toImmutableList(),
         onSelect = onSelectSubtitle,
         onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+        onAddSubtitleFromUrl = { showSubtitleUrlDialog = true },
         onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
         onOpenSubtitleDelay = { onOpenPanel(Panels.SubtitleDelay) },
         onDismissRequest = onDismissRequest,
@@ -87,6 +106,17 @@ fun PlayerSheets(
     }
 
     Sheets.AudioTracks -> {
+      var showAudioUrlDialog by remember { mutableStateOf(false) }
+      if (showAudioUrlDialog) {
+        AddTrackUrlDialog(
+          onAdd = {
+            onAddAudioFromUrl(it)
+            showAudioUrlDialog = false
+          },
+          onDismissRequest = { showAudioUrlDialog = false },
+        )
+      }
+
       val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
@@ -97,6 +127,7 @@ fun PlayerSheets(
         tracks = audioTracks,
         onSelect = onSelectAudio,
         onAddAudioTrack = { audioPicker.launch(arrayOf("*/*")) },
+        onAddAudioTrackFromUrl = { showAudioUrlDialog = true },
         onOpenDelayPanel = { onOpenPanel(Panels.AudioDelay) },
         onDismissRequest,
       )
