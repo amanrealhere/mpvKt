@@ -1,0 +1,116 @@
+name: Manual stable release
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Release version tag, for example v0.1.7"
+        required: true
+        type: string
+
+jobs:
+  release-for-github:
+    name: Build, sign, and publish stable APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'adopt'
+          java-version: 17
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Validate release tag
+        shell: bash
+        env:
+          VERSION_TAG: \${{ inputs.version_tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$VERSION_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version tag: $VERSION_TAG (expected format like v0.1.7)"
+            exit 1
+          fi
+          echo "VERSION_TAG=$VERSION_TAG" >> "$GITHUB_ENV"
+
+      - name: Build release with Gradle
+        run: ./gradlew assembleRelease
+
+      - name: Sign and verify APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          KEYSTORE="$GITHUB_WORKSPACE/release-key-mpvkt-aman.jks"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+
+          test -f "$KEYSTORE"
+          test -x "$APKSIGNER"
+
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="app/build/outputs/apk/release/app-\${abi}-release-unsigned.apk"
+            signed="app/build/outputs/apk/release/app-\${abi}-release-unsigned-signed.apk"
+
+            test -f "$apk"
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE" \
+              --ks-key-alias release \
+              --ks-pass pass:KKKKKK \
+              --key-pass pass:KKKKKK \
+              --out "$signed" \
+              "$apk"
+
+            "$APKSIGNER" verify --verbose --print-certs "$signed"
+          done
+
+      - name: Copy APKs and calculate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            source="app/build/outputs/apk/release/app-\${abi}-release-unsigned-signed.apk"
+            target="mpvKt-\${abi}-\${VERSION_TAG}.apk"
+
+            cp "$source" "$target"
+            sha=$(sha256sum "$target" | cut -d ' ' -f1)
+            echo "apk-\${abi}-sha256=\${sha}" >> "$GITHUB_ENV"
+          done
+
+      - name: Create and publish latest GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: \${{ env.VERSION_TAG }}
+          target_commitish: \${{ github.sha }}
+          name: mpvKt \${{ env.VERSION_TAG }}
+          body: |
+            ---
+
+            ### Checksums
+
+            | Variant | SHA-256 |
+            | ------- | ------- |
+            | arm64-v8a | \${{ env.apk-arm64-v8a-sha256 }}
+            | armeabi-v7a | \${{ env.apk-armeabi-v7a-sha256 }}
+            | Universal | \${{ env.apk-universal-sha256 }}
+            | x86 | \${{ env.apk-x86-sha256 }}
+            | x86_64 | \${{ env.apk-x86_64-sha256 }}
+          files: |
+            mpvKt-universal-\${{ env.VERSION_TAG }}.apk
+            mpvKt-arm64-v8a-\${{ env.VERSION_TAG }}.apk
+            mpvKt-armeabi-v7a-\${{ env.VERSION_TAG }}.apk
+            mpvKt-x86-\${{ env.VERSION_TAG }}.apk
+            mpvKt-x86_64-\${{ env.VERSION_TAG }}.apk
+          prerelease: false
+          draft: false
+          make_latest: true
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
