@@ -465,7 +465,7 @@ class PlayerActivity : AppCompatActivity() {
       MPVLib.mpvEventId.MPV_EVENT_FILE_LOADED -> {
         fileName = getFileName(intent)
         viewModel.mediaTitle.update {
-          val mediaTitle = MPVLib.getPropertyString("media-title")
+          val mediaTitle = MPVLib.getPropertyString("media-title") ?: fileName
           if (mediaTitle.isBlank() || mediaTitle.isDigitsOnly()) fileName else mediaTitle
         }
         lifecycleScope.launch(Dispatchers.IO) {
