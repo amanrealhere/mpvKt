@@ -87,7 +87,7 @@ fun SubtitleDelayPanel(
     }
     LaunchedEffect(affectedSubtitle) {
       secondaryDelay = (
-        MPVLib.getPropertyDouble(
+        (MPVLib.getPropertyDouble(
           if (affectedSubtitle == SubtitleDelayType.Both) "sub-delay" else "secondary-sub-delay"
         ) ?: 0.0) * 1000
         ).toInt()
