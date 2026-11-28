@@ -16,7 +16,7 @@ jobs:
 
       - name: Generate short SHA
         run: |
-          SHORT_SHA="\${GITHUB_SHA:0:7}"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
           echo "VERSION_TAG=$SHORT_SHA" >> "$GITHUB_ENV"
 
       - name: Setup JDK 17
@@ -42,8 +42,8 @@ jobs:
           test -x "$APKSIGNER"
           printf '%s' 'KKKKKK' > "$RUNNER_TEMP/keystore-password"
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            apk="app/build/outputs/apk/release/app-\${abi}-release-unsigned.apk"
-            signed="app/build/outputs/apk/release/app-\${abi}-release-unsigned-signed.apk"
+            apk="app/build/outputs/apk/release/app-${abi}-release-unsigned.apk"
+            signed="app/build/outputs/apk/release/app-${abi}-release-unsigned-signed.apk"
             test -f "$apk"
             "$APKSIGNER" sign \
               --ks "$KEYSTORE" \
@@ -60,37 +60,37 @@ jobs:
         run: |
           set -euo pipefail
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            source="app/build/outputs/apk/release/app-\${abi}-release-unsigned-signed.apk"
-            target="mpvKt-\${abi}-\${VERSION_TAG}.apk"
+            source="app/build/outputs/apk/release/app-${abi}-release-unsigned-signed.apk"
+            target="mpvKt-${abi}-${VERSION_TAG}.apk"
             cp "$source" "$target"
             sha=$(sha256sum "$target" | cut -d ' ' -f1)
-            echo "apk-\${abi}-sha256=$sha" >> "$GITHUB_ENV"
+            echo "apk-${abi}-sha256=$sha" >> "$GITHUB_ENV"
           done
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: \${{ env.VERSION_TAG }}
-          target_commitish: \${{ github.sha }}
-          name: mpvKt \${{ env.VERSION_TAG }}
+          tag_name: ${{ env.VERSION_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: mpvKt ${{ env.VERSION_TAG }}
           body: |
             ### Checksums
 
             | Variant | SHA-256 |
             | ------- | ------- |
-            | arm64-v8a | \${{ env.apk-arm64-v8a-sha256 }}
-            | armeabi-v7a | \${{ env.apk-armeabi-v7a-sha256 }}
-            | Universal | \${{ env.apk-universal-sha256 }}
-            | x86 | \${{ env.apk-x86-sha256 }}
-            | x86_64 | \${{ env.apk-x86_64-sha256 }}
+            | arm64-v8a | ${{ env.apk-arm64-v8a-sha256 }}
+            | armeabi-v7a | ${{ env.apk-armeabi-v7a-sha256 }}
+            | Universal | ${{ env.apk-universal-sha256 }}
+            | x86 | ${{ env.apk-x86-sha256 }}
+            | x86_64 | ${{ env.apk-x86_64-sha256 }}
           files: |
-            mpvKt-universal-\${{ env.VERSION_TAG }}.apk
-            mpvKt-arm64-v8a-\${{ env.VERSION_TAG }}.apk
-            mpvKt-armeabi-v7a-\${{ env.VERSION_TAG }}.apk
-            mpvKt-x86-\${{ env.VERSION_TAG }}.apk
-            mpvKt-x86_64-\${{ env.VERSION_TAG }}.apk
+            mpvKt-universal-${{ env.VERSION_TAG }}.apk
+            mpvKt-arm64-v8a-${{ env.VERSION_TAG }}.apk
+            mpvKt-armeabi-v7a-${{ env.VERSION_TAG }}.apk
+            mpvKt-x86-${{ env.VERSION_TAG }}.apk
+            mpvKt-x86_64-${{ env.VERSION_TAG }}.apk
           draft: false
           prerelease: false
           make_latest: true
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
