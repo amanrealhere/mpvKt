@@ -72,7 +72,7 @@ jobs:
 
             cp "$source" "$target"
             sha=$(sha256sum "$target" | cut -d ' ' -f1)
-            printf 'apk-%s-sha256=%s\\n' "$abi" "$sha" >> "$GITHUB_ENV"
+            echo "apk-${abi}-sha256=${sha}" >> "$GITHUB_ENV"
           done
 
       - name: Create release
