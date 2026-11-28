@@ -108,32 +108,32 @@ fun SubtitleSettingsTypographyCard(
     colors = panelCardsColors(),
   ) {
     Column {
-      var isBold by remember { mutableStateOf(MPVLib.getPropertyBoolean("sub-bold")) }
-      var isItalic by remember { mutableStateOf(MPVLib.getPropertyBoolean("sub-italic")) }
+      var isBold by remember { mutableStateOf((MPVLib.getPropertyBoolean("sub-bold") ?: preferences.bold.get())) }
+      var isItalic by remember { mutableStateOf((MPVLib.getPropertyBoolean("sub-italic") ?: preferences.italic.get())) }
       var justify by remember {
         mutableStateOf(
           SubtitleJustification.entries.first {
-            it.value == MPVLib.getPropertyString("sub-justify")
+            it.value == (MPVLib.getPropertyString("sub-justify") ?: preferences.justification.get().value)
           },
         )
       }
-      var font by remember { mutableStateOf(MPVLib.getPropertyString("sub-font")) }
+      var font by remember { mutableStateOf((MPVLib.getPropertyString("sub-font") ?: preferences.font.get())) }
       var fontSize by remember {
-        mutableStateOf(MPVLib.getPropertyInt("sub-font-size"))
+        mutableStateOf((MPVLib.getPropertyInt("sub-font-size") ?: preferences.fontSize.get()))
       }
       var borderStyle by remember {
         mutableStateOf(
-          SubtitlesBorderStyle.entries.first { it.value == MPVLib.getPropertyString("sub-border-style") }
+          SubtitlesBorderStyle.entries.first { it.value == (MPVLib.getPropertyString("sub-border-style") ?: preferences.borderStyle.get().value) }
         )
       }
       var borderSize by remember {
         mutableStateOf(
-          MPVLib.getPropertyInt("sub-border-size")
+          (MPVLib.getPropertyInt("sub-border-size") ?: preferences.borderSize.get())
         )
       }
       var shadowOffset by remember {
         mutableStateOf(
-          MPVLib.getPropertyInt("sub-shadow-offset")
+          (MPVLib.getPropertyInt("sub-shadow-offset") ?: preferences.shadowOffset.get())
         )
       }
       Row(
@@ -192,14 +192,14 @@ fun SubtitleSettingsTypographyCard(
         Spacer(Modifier.weight(1f))
         TextButton(onClick = {
           resetTypography(preferences)
-          isBold = MPVLib.getPropertyBoolean("sub-bold")
-          isItalic = MPVLib.getPropertyBoolean("sub-italic")
-          justify = SubtitleJustification.entries.first { it.value == MPVLib.getPropertyString("sub-justify") }
-          font = MPVLib.getPropertyString("sub-font")
-          fontSize = MPVLib.getPropertyInt("sub-font-size")
-          borderStyle = SubtitlesBorderStyle.entries.first { it.value == MPVLib.getPropertyString("sub-border-style") }
-          borderSize = MPVLib.getPropertyInt("sub-border-size")
-          shadowOffset = MPVLib.getPropertyInt("sub-shadow-offset")
+          isBold = (MPVLib.getPropertyBoolean("sub-bold") ?: preferences.bold.get())
+          isItalic = (MPVLib.getPropertyBoolean("sub-italic") ?: preferences.italic.get())
+          justify = SubtitleJustification.entries.first { it.value == (MPVLib.getPropertyString("sub-justify") ?: preferences.justification.get().value) }
+          font = (MPVLib.getPropertyString("sub-font") ?: preferences.font.get())
+          fontSize = (MPVLib.getPropertyInt("sub-font-size") ?: preferences.fontSize.get())
+          borderStyle = SubtitlesBorderStyle.entries.first { it.value == (MPVLib.getPropertyString("sub-border-style") ?: preferences.borderStyle.get().value) }
+          borderSize = (MPVLib.getPropertyInt("sub-border-size") ?: preferences.borderSize.get())
+          shadowOffset = (MPVLib.getPropertyInt("sub-shadow-offset") ?: preferences.shadowOffset.get())
         }) {
           Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
