@@ -17,7 +17,7 @@ android {
   compileSdk = 34
 
   defaultConfig {
-    applicationId = "live.mehiz.mpvkt"
+    applicationId = "live.mehiz.mpvkt.aman"
     minSdk = 21
     targetSdk = 34
     versionCode = 12

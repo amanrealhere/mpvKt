@@ -232,6 +232,18 @@ class PlayerViewModel(
     MPVLib.command(arrayOf("sub-add", path, "cached"))
   }
 
+  fun addAudioFromUrl(url: String) {
+    val trimmedUrl = url.trim()
+    if (trimmedUrl.isBlank()) return
+    MPVLib.command(arrayOf("audio-add", trimmedUrl))
+  }
+
+  fun addSubtitleFromUrl(url: String) {
+    val trimmedUrl = url.trim()
+    if (trimmedUrl.isBlank()) return
+    MPVLib.command(arrayOf("sub-add", trimmedUrl))
+  }
+
   fun selectSub(id: Int) {
     val selectedSubs = selectedSubtitles.value
     _selectedSubtitles.update {

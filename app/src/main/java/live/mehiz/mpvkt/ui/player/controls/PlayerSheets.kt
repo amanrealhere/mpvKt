@@ -5,11 +5,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import live.mehiz.mpvkt.R
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.update
 import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.PlayerViewModel
 import live.mehiz.mpvkt.ui.player.Sheets
+import live.mehiz.mpvkt.ui.player.controls.components.sheets.AddTrackUrlDialog
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.AudioTracksSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.ChaptersSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.DecodersSheet
@@ -34,6 +40,19 @@ fun PlayerSheets() {
   when (sheetShown) {
     Sheets.None -> {}
     Sheets.SubtitleTracks -> {
+      var showSubtitleUrlDialog by remember { mutableStateOf(false) }
+
+      if (showSubtitleUrlDialog) {
+        AddTrackUrlDialog(
+          title = stringResource(R.string.player_sheets_add_track_url),
+          onAdd = { url ->
+            viewModel.addSubtitleFromUrl(url)
+            showSubtitleUrlDialog = false
+          },
+          onDismissRequest = { showSubtitleUrlDialog = false },
+        )
+      }
+
       val subtitlesPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
@@ -45,6 +64,7 @@ fun PlayerSheets() {
         selectedTracks = selectedSubs.toList().toImmutableList(),
         onSelect = { viewModel.selectSub(it) },
         onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+        onAddSubtitleFromUrl = { showSubtitleUrlDialog = true },
         onOpenSubtitleSettings = {
           viewModel.panelShown.update { Panels.SubtitleSettings }
           onDismissRequest()
@@ -58,6 +78,19 @@ fun PlayerSheets() {
     }
 
     Sheets.AudioTracks -> {
+      var showAudioUrlDialog by remember { mutableStateOf(false) }
+
+      if (showAudioUrlDialog) {
+        AddTrackUrlDialog(
+          title = stringResource(R.string.player_sheets_add_track_url),
+          onAdd = { url ->
+            viewModel.addAudioFromUrl(url)
+            showAudioUrlDialog = false
+          },
+          onDismissRequest = { showAudioUrlDialog = false },
+        )
+      }
+
       val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
@@ -69,6 +102,7 @@ fun PlayerSheets() {
         selectedAudio,
         { viewModel.selectAudio(it) },
         { audioPicker.launch(arrayOf("*/*")) },
+        onAddAudioTrackFromUrl = { showAudioUrlDialog = true },
         onOpenDelayPanel = {
           viewModel.panelShown.update { Panels.AudioDelay }
           onDismissRequest()
