@@ -43,14 +43,17 @@ jobs:
             echo "Build attempt ${attempt}/3"
 
             if [ "$attempt" -eq 1 ]; then
-              ./gradlew --no-daemon detekt assembleRelease
+              if ./gradlew --no-daemon detekt assembleRelease; then
+                exit 0
+              else
+                status=$?
+              fi
             else
-              ./gradlew --no-daemon --refresh-dependencies detekt assembleRelease
-            fi
-
-            status=$?
-            if [ "$status" -eq 0 ]; then
-              exit 0
+              if ./gradlew --no-daemon --refresh-dependencies detekt assembleRelease; then
+                exit 0
+              else
+                status=$?
+              fi
             fi
 
             if [ "$attempt" -lt 3 ]; then
