@@ -29,22 +29,37 @@ jobs:
       - name: Build release with Gradle
         run: ./gradlew assembleRelease
 
-      - name: Get tag ame
+      - name: Get tag name
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          set -x
-          echo "VERSION_TAG=${GITHUB_REF/refs\/tags\//}" >> $GITHUB_ENV
+          echo "VERSION_TAG=${GITHUB_REF/refs\\/tags\\//}" >> "$GITHUB_ENV"
 
-      - name: Sign apk
-        uses: r0adkll/sign-android-release@v1
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEYSTORE }}
-          alias: ${{ secrets.SIGNING_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-        env:
-          BUILD_TOOLS_VERSION: "34.0.0"
+      - name: Sign and verify APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          KEYSTORE="$GITHUB_WORKSPACE/release-key-mpvkt-aman.jks"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+
+          test -f "$KEYSTORE"
+          test -x "$APKSIGNER"
+
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="app/build/outputs/apk/release/app-${abi}-release-unsigned.apk"
+            signed="app/build/outputs/apk/release/app-${abi}-release-unsigned-signed.apk"
+
+            test -f "$apk"
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE" \
+              --ks-key-alias release \
+              --ks-pass pass:KKKKKK \
+              --key-pass pass:KKKKKK \
+              --out "$signed" \
+              "$apk"
+
+            "$APKSIGNER" verify --verbose --print-certs "$signed"
+          done
 
       - name: Copy build artifacts
         run: |
@@ -52,10 +67,10 @@ jobs:
 
           declare -a apks=("universal" "arm64-v8a" "armeabi-v7a" "x86" "x86_64")
 
-          printf "%s\n" "${apks[@]}" | xargs -n 1 -I {} sh -c '
+          printf "%s\\n" "${apks[@]}" | xargs -n 1 -I {} sh -c '
           cp app/build/outputs/apk/release/app-{}-release-unsigned-signed.apk mpvKt-{}-${{ env.VERSION_TAG }}.apk
           sha=$(sha256sum mpvKt-{}-${{ env.VERSION_TAG }}.apk | awk '\''{ print $1 }'\'')
-          echo "apk-{}-sha256=$sha" >> $GITHUB_ENV'
+          echo "apk-{}-sha256=$sha" >> "$GITHUB_ENV"'
 
       - name: Create release
         uses: softprops/action-gh-release@v1
@@ -69,10 +84,10 @@ jobs:
 
             | Variant | SHA-256 |
             | ------- | ------- |
-            | arm64-v8a | ${{ env.apk-arm64-v8a-sha256 }}
-            | armeabi-v7a | ${{ env.apk-armeabi-v7a-sha256 }}
-            | Universal | ${{ env.apk-universal-sha256 }}
-            | x86 | ${{ env.apk-x86-sha256 }}
+            | arm64-v8a | ${{ env.apk-arm64-v8a-sha256 }} |
+            | armeabi-v7a | ${{ env.apk-armeabi-v7a-sha256 }} |
+            | Universal | ${{ env.apk-universal-sha256 }} |
+            | x86 | ${{ env.apk-x86-sha256 }} |
             | x86_64 | ${{ env.apk-x86_64-sha256 }} |
           files: |
             mpvKt-universal-${{ env.VERSION_TAG }}.apk
