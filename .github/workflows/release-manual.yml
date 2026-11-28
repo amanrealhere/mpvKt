@@ -36,7 +36,31 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build and run static analysis
-        run: ./gradlew detekt assembleRelease
+        run: |
+          set -uo pipefail
+
+          for attempt in 1 2 3; do
+            echo "Build attempt ${attempt}/3"
+
+            if [ "$attempt" -eq 1 ]; then
+              ./gradlew --no-daemon detekt assembleRelease
+            else
+              ./gradlew --no-daemon --refresh-dependencies detekt assembleRelease
+            fi
+
+            status=$?
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build failed with exit code ${status}; retrying in 20 seconds."
+              sleep 20
+            fi
+          done
+
+          echo "Gradle build failed after 3 attempts."
+          exit "$status"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
