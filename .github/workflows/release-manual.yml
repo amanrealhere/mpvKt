@@ -1,0 +1,99 @@
+name: Release APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign, and publish APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate short commit SHA
+        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: adopt
+          java-version: 21
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build and run static analysis
+        run: ./gradlew detekt assembleRelease
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build Tools
+        run: sdkmanager --install "build-tools;35.0.0"
+
+      - name: Sign and verify APKs
+        env:
+          SHORT_SHA: ${{ env.SHORT_SHA }}
+        run: |
+          set -euo pipefail
+
+          KEYSTORE="$GITHUB_WORKSPACE/release-key-mpvkt-aman.p12"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          test -f "$KEYSTORE"
+          test -x "$APKSIGNER"
+          mkdir -p signed
+
+          for ABI in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            INPUT="app/build/outputs/apk/release/app-${ABI}-release-unsigned.apk"
+            OUTPUT="signed/mpvKt-${ABI}-${SHORT_SHA}.apk"
+
+            test -f "$INPUT"
+
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE" \
+              --ks-type PKCS12 \
+              --ks-key-alias release \
+              --ks-pass pass:K \
+              --key-pass pass:K \
+              --out "$OUTPUT" \
+              "$INPUT"
+
+            "$APKSIGNER" verify --verbose --print-certs "$OUTPUT"
+          done
+
+      - name: Generate SHA-256 checksums
+        run: sha256sum signed/*.apk > SHA256SUMS.txt
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.SHORT_SHA }}
+          target_commitish: ${{ github.sha }}
+          name: mpvKt ${{ env.SHORT_SHA }}
+          body: |
+            Automated release built from commit ${{ github.sha }}.
+
+            Includes universal, arm64-v8a, armeabi-v7a, x86, and x86_64 APKs.
+            SHA-256 checksums are included in SHA256SUMS.txt.
+          files: |
+            signed/mpvKt-universal-${{ env.SHORT_SHA }}.apk
+            signed/mpvKt-arm64-v8a-${{ env.SHORT_SHA }}.apk
+            signed/mpvKt-armeabi-v7a-${{ env.SHORT_SHA }}.apk
+            signed/mpvKt-x86-${{ env.SHORT_SHA }}.apk
+            signed/mpvKt-x86_64-${{ env.SHORT_SHA }}.apk
+            SHA256SUMS.txt
+          draft: false
+          prerelease: false
