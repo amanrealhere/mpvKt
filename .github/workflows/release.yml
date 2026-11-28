@@ -32,7 +32,7 @@ jobs:
       - name: Get tag name
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          echo "VERSION_TAG=${GITHUB_REF/refs\\/tags\\//}" >> "$GITHUB_ENV"
+          echo "VERSION_TAG=${GITHUB_REF##*/}" >> "$GITHUB_ENV"
 
       - name: Sign and verify APKs
         shell: bash
@@ -62,15 +62,18 @@ jobs:
           done
 
       - name: Copy build artifacts
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
-          declare -a apks=("universal" "arm64-v8a" "armeabi-v7a" "x86" "x86_64")
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            source="app/build/outputs/apk/release/app-${abi}-release-unsigned-signed.apk"
+            target="mpvKt-${abi}-${VERSION_TAG}.apk"
 
-          printf "%s\\n" "${apks[@]}" | xargs -n 1 -I {} sh -c '
-          cp app/build/outputs/apk/release/app-{}-release-unsigned-signed.apk mpvKt-{}-${{ env.VERSION_TAG }}.apk
-          sha=$(sha256sum mpvKt-{}-${{ env.VERSION_TAG }}.apk | awk '\''{ print $1 }'\'')
-          echo "apk-{}-sha256=$sha" >> "$GITHUB_ENV"'
+            cp "$source" "$target"
+            sha=$(sha256sum "$target" | cut -d ' ' -f1)
+            printf 'apk-%s-sha256=%s\\n' "$abi" "$sha" >> "$GITHUB_ENV"
+          done
 
       - name: Create release
         uses: softprops/action-gh-release@v1
