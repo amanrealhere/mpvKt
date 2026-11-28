@@ -22,7 +22,8 @@ jobs:
           fetch-depth: 0
 
       - name: Generate short commit SHA
-        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+        id: short_sha
+        run: echo "sha=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -45,7 +46,7 @@ jobs:
 
       - name: Sign and verify APKs
         env:
-          SHORT_SHA: ${{ env.SHORT_SHA }}
+          SHORT_SHA: ${{ steps.short_sha.outputs.sha }}
         run: |
           set -euo pipefail
 
@@ -80,7 +81,7 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.SHORT_SHA }}
+          tag_name: ${{ steps.short_sha.outputs.sha }}
           target_commitish: ${{ github.sha }}
           name: mpvKt ${{ env.SHORT_SHA }}
           body: |
