@@ -16,6 +16,13 @@ plugins {
   alias(libs.plugins.metro)
 }
 
+val arm64Only = providers.gradleProperty("arm64Only").orNull == "true"
+val configuredAbis = if (arm64Only) {
+  arrayOf("arm64-v8a")
+} else {
+  arrayOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+}
+
 android {
   namespace = "live.mehiz.mpvkt"
   compileSdk = 37
@@ -38,8 +45,8 @@ android {
     abi {
       isEnable = true
       reset()
-      include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-      isUniversalApk = true
+      include(*configuredAbis)
+      isUniversalApk = !arm64Only
     }
   }
 

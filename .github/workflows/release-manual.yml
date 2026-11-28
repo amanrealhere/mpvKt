@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build, sign, and publish APKs
+    name: Build, sign, and publish ARM64 APK
     runs-on: ubuntu-latest
 
     steps:
@@ -43,13 +43,13 @@ jobs:
             echo "Build attempt ${attempt}/3"
 
             if [ "$attempt" -eq 1 ]; then
-              if ./gradlew --no-daemon detekt assembleRelease; then
+              if ./gradlew --no-daemon -Parm64Only=true detekt assembleRelease; then
                 exit 0
               else
                 status=$?
               fi
             else
-              if ./gradlew --no-daemon --refresh-dependencies detekt assembleRelease; then
+              if ./gradlew --no-daemon --refresh-dependencies -Parm64Only=true detekt assembleRelease; then
                 exit 0
               else
                 status=$?
@@ -67,11 +67,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android Build Tools
         run: sdkmanager --install "build-tools;35.0.0"
 
-      - name: Sign and verify APKs
+      - name: Sign and verify ARM64 APK
         env:
           SHORT_SHA: ${{ steps.short_sha.outputs.sha }}
         run: |
@@ -84,23 +86,21 @@ jobs:
           test -x "$APKSIGNER"
           mkdir -p signed
 
-          for ABI in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            INPUT="app/build/outputs/apk/release/app-${ABI}-release-unsigned.apk"
-            OUTPUT="signed/mpvKt-${ABI}-${SHORT_SHA}.apk"
+          INPUT="app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk"
+          OUTPUT="signed/mpvKt-arm64-v8a-${SHORT_SHA}.apk"
 
-            test -f "$INPUT"
+          test -f "$INPUT"
 
-            "$APKSIGNER" sign \
-              --ks "$KEYSTORE" \
-              --ks-type PKCS12 \
-              --ks-key-alias release \
-              --ks-pass pass:K \
-              --key-pass pass:K \
-              --out "$OUTPUT" \
-              "$INPUT"
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE" \
+            --ks-type PKCS12 \
+            --ks-key-alias release \
+            --ks-pass pass:K \
+            --key-pass pass:K \
+            --out "$OUTPUT" \
+            "$INPUT"
 
-            "$APKSIGNER" verify --verbose --print-certs "$OUTPUT"
-          done
+          "$APKSIGNER" verify --verbose --print-certs "$OUTPUT"
 
       - name: Generate SHA-256 checksums
         run: sha256sum signed/*.apk > SHA256SUMS.txt
@@ -110,18 +110,14 @@ jobs:
         with:
           tag_name: ${{ steps.short_sha.outputs.sha }}
           target_commitish: ${{ github.sha }}
-          name: mpvKt ${{ steps.short_sha.outputs.sha }}
+          name: mpvKt ARM64 ${{ steps.short_sha.outputs.sha }}
           body: |
-            Automated release built from commit ${{ github.sha }}.
+            Automated ARM64 release built from commit ${{ github.sha }}.
 
-            Includes universal, arm64-v8a, armeabi-v7a, x86, and x86_64 APKs.
+            Includes the arm64-v8a APK only.
             SHA-256 checksums are included in SHA256SUMS.txt.
           files: |
-            signed/mpvKt-universal-${{ steps.short_sha.outputs.sha }}.apk
             signed/mpvKt-arm64-v8a-${{ steps.short_sha.outputs.sha }}.apk
-            signed/mpvKt-armeabi-v7a-${{ steps.short_sha.outputs.sha }}.apk
-            signed/mpvKt-x86-${{ steps.short_sha.outputs.sha }}.apk
-            signed/mpvKt-x86_64-${{ steps.short_sha.outputs.sha }}.apk
             SHA256SUMS.txt
           draft: false
           prerelease: false
