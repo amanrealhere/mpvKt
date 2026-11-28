@@ -15,10 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import live.mehiz.mpvkt.R
 
 @Composable
-fun AddTrackUrlDialog(
-  onAdd: (String) -> Unit,
-  onDismissRequest: () -> Unit,
-) {
+fun AddTrackUrlDialog(onAdd: (String) -> Unit, onDismissRequest: () -> Unit) {
   var url by remember { mutableStateOf("") }
   val trimmedUrl = url.trim()
 
