@@ -86,10 +86,14 @@ fun SubtitleDelayPanel(
       }
     }
     LaunchedEffect(affectedSubtitle) {
+      val secondaryDelayProperty = if (affectedSubtitle == SubtitleDelayType.Both) "sub-delay" else "secondary-sub-delay"
+      val secondaryDelayFallback = if (affectedSubtitle == SubtitleDelayType.Both) {
+        preferences.defaultSubDelay.get()
+      } else {
+        preferences.defaultSecondarySubDelay.get()
+      }
       secondaryDelay = (
-        (MPVLib.getPropertyDouble(
-          if (affectedSubtitle == SubtitleDelayType.Both) "sub-delay" else "secondary-sub-delay"
-        ) ?: 0.0) * 1000
+        (MPVLib.getPropertyDouble(secondaryDelayProperty) ?: secondaryDelayFallback / 1000.0) * 1000
         ).toInt()
       delay = ((MPVLib.getPropertyDouble("sub-delay") ?: preferences.defaultSubDelay.get() / 1000.0) * 1000).toInt()
     }
