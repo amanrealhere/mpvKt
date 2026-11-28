@@ -40,7 +40,8 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           test -f "$KEYSTORE"
           test -x "$APKSIGNER"
-          printf '%s' 'KKKKKK' > "$RUNNER_TEMP/keystore-password"
+          export KEYSTORE_PASSWORD="${{ vars.KEYSTORE_PASSWORD }}"
+          test -n "$KEYSTORE_PASSWORD"
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
             apk="app/build/outputs/apk/release/app-${abi}-release-unsigned.apk"
             signed="app/build/outputs/apk/release/app-${abi}-release-unsigned-signed.apk"
@@ -48,12 +49,12 @@ jobs:
             "$APKSIGNER" sign \
               --ks "$KEYSTORE" \
               --ks-key-alias release \
-              --ks-pass "file:$RUNNER_TEMP/keystore-password" \
-              --key-pass "file:$RUNNER_TEMP/keystore-password" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEYSTORE_PASSWORD" \
               --out "$signed" "$apk"
             "$APKSIGNER" verify --verbose --print-certs "$signed"
           done
-          rm -f "$RUNNER_TEMP/keystore-password"
+          unset KEYSTORE_PASSWORD
 
       - name: Prepare APKs and checksums
         shell: bash
