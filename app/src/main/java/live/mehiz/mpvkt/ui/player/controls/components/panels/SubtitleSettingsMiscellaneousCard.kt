@@ -65,10 +65,10 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
           { Text(stringResource(R.string.player_sheets_sub_override_ass)) },
         )
         var subScale by remember {
-          mutableStateOf(MPVLib.getPropertyDouble("sub-scale").toFloat())
+          mutableStateOf((MPVLib.getPropertyDouble("sub-scale") ?: preferences.subScale.get().toDouble()).toFloat())
         }
         var subPos by remember {
-          mutableStateOf(MPVLib.getPropertyInt("sub-pos"))
+          mutableStateOf(MPVLib.getPropertyInt("sub-pos") ?: preferences.subPos.get())
         }
         SliderItem(
           label = stringResource(R.string.player_sheets_sub_scale),
