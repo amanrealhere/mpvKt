@@ -27,7 +27,7 @@ class PlayerViewModel(
 ) : ViewModel() {
   private val playerPreferences: PlayerPreferences by inject(PlayerPreferences::class.java)
 
-  private val _currentDecoder = MutableStateFlow(getDecoderFromValue(MPVLib.getPropertyString("hwdec")))
+  private val _currentDecoder = MutableStateFlow(getDecoderFromValue(MPVLib.getPropertyString("hwdec") ?: "auto"))
   val currentDecoder = _currentDecoder.asStateFlow()
 
   val mediaTitle = MutableStateFlow("")
@@ -72,8 +72,8 @@ class PlayerViewModel(
   val isVolumeSliderShown = MutableStateFlow(false)
   val currentBrightness = MutableStateFlow(activity.window.attributes.screenBrightness)
   val currentVolume = MutableStateFlow(activity.audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
-  val currentMPVVolume = MutableStateFlow(MPVLib.getPropertyInt("volume"))
-  var volumeBoostCap: Int = MPVLib.getPropertyInt("volume-max")
+  val currentMPVVolume = MutableStateFlow(MPVLib.getPropertyInt("volume") ?: 100)
+  var volumeBoostCap: Int = MPVLib.getPropertyInt("volume-max") ?: 0
 
   val sheetShown = MutableStateFlow(Sheets.None)
   val panelShown = MutableStateFlow(Panels.None)
@@ -140,7 +140,7 @@ class PlayerViewModel(
   }
   val getTrackMPVId: (Int) -> Int = {
     if (it != -1) {
-      MPVLib.getPropertyInt("track-list/$it/id")
+      MPVLib.getPropertyInt("track-list/$it/id") ?: -1
     } else {
       -1
     }
@@ -180,10 +180,10 @@ class PlayerViewModel(
 
   fun loadChapters() {
     val chapters = mutableListOf<Segment>()
-    val count = MPVLib.getPropertyInt("chapter-list/count")!!
+    val count = MPVLib.getPropertyInt("chapter-list/count") ?: 0
     for (i in 0 until count) {
-      val title = MPVLib.getPropertyString("chapter-list/$i/title")
-      val time = MPVLib.getPropertyInt("chapter-list/$i/time")!!
+      val title = MPVLib.getPropertyString("chapter-list/$i/title") ?: ""
+      val time = MPVLib.getPropertyInt("chapter-list/$i/time") ?: 0
       chapters.add(
         Segment(
           name = title,
@@ -353,7 +353,7 @@ class PlayerViewModel(
 
   val maxVolume = activity.audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
   fun changeVolumeBy(change: Int) {
-    val mpvVolume = MPVLib.getPropertyInt("volume")
+    val mpvVolume = MPVLib.getPropertyInt("volume") ?: 100
     if (volumeBoostCap > 0 && currentVolume.value == maxVolume) {
       if (mpvVolume == 100 && change < 0) changeVolumeTo(currentVolume.value + change)
       val finalMPVVolume = (mpvVolume + change).coerceAtLeast(100)
