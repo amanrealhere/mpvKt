@@ -56,9 +56,10 @@ jobs:
           if [[ -z "$release_id" ]]; then
             release_id="$(gh api --method POST "$release_api" \
               -f tag_name="$tag" \
+              -f target_commitish="$GITHUB_SHA" \
               -f name="Manual nightly #$GITHUB_RUN_NUMBER" \
               -f body="$notes" \
-              -f prerelease=true \
+              -F prerelease=true \
               -f make_latest=false \
               --jq .id)"
           else
