@@ -45,17 +45,22 @@ fun PlayerSheets() {
   when (sheetShown) {
     Sheets.None -> {}
     Sheets.SubtitleTracks -> {
+      var resumeAfterPicker by remember { mutableStateOf(false) }
       val subtitlesPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
-        if (it == null) return@rememberLauncherForActivityResult
-        viewModel.addSubtitle(it)
+        if (it != null) viewModel.addSubtitle(it, resumeAfterPicker)
+        else if (resumeAfterPicker) viewModel.unpause()
+        resumeAfterPicker = false
       }
       SubtitlesSheet(
         tracks = subtitles.toImmutableList(),
         selectedTracks = selectedSubs.toList().toImmutableList(),
         onSelect = { viewModel.selectSub(it) },
-        onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+        onAddSubtitle = {
+          resumeAfterPicker = !viewModel.paused.value
+          subtitlesPicker.launch(arrayOf("*/*"))
+        },
         onAddSubtitleFromUrl = { trackUrlTarget = TrackUrlTarget.Subtitle },
         onOpenSubtitleSettings = {
           viewModel.panelShown.update { Panels.SubtitleSettings }
@@ -70,17 +75,22 @@ fun PlayerSheets() {
     }
 
     Sheets.AudioTracks -> {
+      var resumeAfterPicker by remember { mutableStateOf(false) }
       val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
-        if (it == null) return@rememberLauncherForActivityResult
-        viewModel.addAudio(it)
+        if (it != null) viewModel.addAudio(it, resumeAfterPicker)
+        else if (resumeAfterPicker) viewModel.unpause()
+        resumeAfterPicker = false
       }
       AudioTracksSheet(
         audioTracks.toImmutableList(),
         selectedAudio,
         { viewModel.selectAudio(it) },
-        { audioPicker.launch(arrayOf("*/*")) },
+        {
+          resumeAfterPicker = !viewModel.paused.value
+          audioPicker.launch(arrayOf("*/*"))
+        },
         onAddAudioFromUrl = { trackUrlTarget = TrackUrlTarget.Audio },
         onOpenDelayPanel = {
           viewModel.panelShown.update { Panels.AudioDelay }

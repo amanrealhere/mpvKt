@@ -60,3 +60,21 @@ internal fun isDirectHttpUrl(value: String): Boolean {
     (scheme == "http" || scheme == "https") &&
     !uri.host.isNullOrBlank()
 }
+
+/** A concise, stable label for a remote track, without query or token parameters. */
+internal fun trackUrlDisplayName(value: String): String {
+  val uri = Uri.parse(value.trim())
+  val name = Uri.decode(uri.lastPathSegment.orEmpty()).takeIf { it.isNotBlank() }
+    ?: uri.host
+    ?: "External track"
+  return name.take(80)
+}
+
+/** A readable one-line preview that omits long query strings. */
+internal fun shortenedTrackUrl(value: String): String {
+  val uri = Uri.parse(value.trim())
+  val host = uri.host ?: return value
+  val path = uri.pathSegments.takeLast(2).joinToString("/")
+  val suffix = if (path.isBlank()) "/…" else "/…/$path"
+  return "${uri.scheme}://$host$suffix"
+}

@@ -124,6 +124,8 @@
     <string name="player_sheets_track_url_label">Direct URL</string>
     <string name="player_sheets_track_url_placeholder">https://example.com/track-file</string>
     <string name="player_sheets_track_url_invalid">Enter a valid HTTP or HTTPS URL.</string>
+    <string name="player_sheets_track_url_paste">Paste from clipboard</string>
+    <string name="player_sheets_track_url_tag">Track: %1$s</string>
     <string name="player_sheets_tracks_off">Off</string>
     <string name="player_sheets_track_title_w_lang" translatable="false">#%d: %s (%s)</string>
     <string name="player_sheets_track_title_wo_lang" translatable="false">#%d: %s</string>

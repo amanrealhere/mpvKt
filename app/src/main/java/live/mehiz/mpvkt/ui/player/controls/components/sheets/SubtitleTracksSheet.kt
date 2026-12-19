@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Checkbox
@@ -48,17 +49,16 @@ fun SubtitlesSheet(
           stringResource(R.string.player_sheets_add_ext_sub),
           onAddSubtitle,
           actions = {
+            IconButton(onClick = onAddSubtitleFromUrl) {
+              Icon(Icons.Default.Link, contentDescription = stringResource(R.string.player_sheets_add_ext_sub_url))
+            }
             IconButton(onClick = onOpenSubtitleSettings) {
-              Icon(Icons.Default.Palette, null)
+              Icon(Icons.Default.Palette, contentDescription = null)
             }
             IconButton(onClick = onOpenSubtitleDelay) {
               Icon(Icons.Default.MoreTime, null)
             }
           },
-        )
-        AddTrackRow(
-          stringResource(R.string.player_sheets_add_ext_sub_url),
-          onAddSubtitleFromUrl,
         )
       }
     },

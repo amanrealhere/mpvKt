@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,14 +45,13 @@ fun AudioTracksSheet(
           stringResource(R.string.player_sheets_add_ext_audio),
           onAddAudioTrack,
           actions = {
+            IconButton(onClick = onAddAudioFromUrl) {
+              Icon(Icons.Default.Link, contentDescription = stringResource(R.string.player_sheets_add_ext_audio_url))
+            }
             IconButton(onClick = onOpenDelayPanel) {
-              Icon(Icons.Default.MoreTime, null)
+              Icon(Icons.Default.MoreTime, contentDescription = null)
             }
           }
-        )
-        AddTrackRow(
-          stringResource(R.string.player_sheets_add_ext_audio_url),
-          onAddAudioFromUrl,
         )
       }
     },

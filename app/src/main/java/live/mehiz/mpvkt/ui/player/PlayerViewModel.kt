@@ -150,6 +150,7 @@ class PlayerViewModel(
   }
 
   private var trackLoadingJob: Job? = null
+  private var resumeAfterTrackAdd = false
   fun loadTracks() {
     trackLoadingJob?.cancel()
     trackLoadingJob = viewModelScope.launch {
@@ -175,6 +176,10 @@ class PlayerViewModel(
       }
       _subtitleTracks.update { subTracks }
       _audioTracks.update { audioTracks }
+      if (resumeAfterTrackAdd) {
+        resumeAfterTrackAdd = false
+        unpause()
+      }
     }
   }
 
@@ -204,55 +209,60 @@ class PlayerViewModel(
     _currentChapter.update { chapters.getOrNull(index.toInt()) ?: return }
   }
 
-  fun addAudio(uri: Uri) {
+  fun addAudio(uri: Uri, resumePlayback: Boolean = !paused.value) {
     val url = uri.toString()
     val path = if (url.startsWith("content://")) {
       Uri.parse(url).openContentFd(activity)
     } else {
       url
     } ?: return
-    addAudioPath(path)
+    addAudioPath(path, resumePlayback)
   }
 
   fun addAudioFromUrl(url: String) {
     val directUrl = url.trim()
     if (!isDirectHttpUrl(directUrl)) return
-    addAudioPath(directUrl)
+    addAudioPath(directUrl, !paused.value, trackUrlDisplayName(directUrl))
   }
 
-  private fun addAudioPath(path: String) {
-    MPVLib.command(arrayOf("audio-add", path, "cached"))
+  private fun addAudioPath(path: String, resumePlayback: Boolean, title: String? = null) {
+    resumeAfterTrackAdd = resumePlayback
+    MPVLib.command(if (title == null) arrayOf("audio-add", path, "cached") else arrayOf("audio-add", path, "cached", title))
   }
 
   fun selectAudio(id: Int) {
+    val shouldResume = !paused.value
     activity.player.aid = id
+    if (shouldResume) unpause()
   }
 
   fun updateAudio(id: Int) {
     _selectedAudio.update { id }
   }
 
-  fun addSubtitle(uri: Uri) {
+  fun addSubtitle(uri: Uri, resumePlayback: Boolean = !paused.value) {
     val url = uri.toString()
     val path = if (url.startsWith("content://")) {
       Uri.parse(url).openContentFd(activity)
     } else {
       url
     } ?: return
-    addSubtitlePath(path)
+    addSubtitlePath(path, resumePlayback)
   }
 
   fun addSubtitleFromUrl(url: String) {
     val directUrl = url.trim()
     if (!isDirectHttpUrl(directUrl)) return
-    addSubtitlePath(directUrl)
+    addSubtitlePath(directUrl, !paused.value, trackUrlDisplayName(directUrl))
   }
 
-  private fun addSubtitlePath(path: String) {
-    MPVLib.command(arrayOf("sub-add", path, "cached"))
+  private fun addSubtitlePath(path: String, resumePlayback: Boolean, title: String? = null) {
+    resumeAfterTrackAdd = resumePlayback
+    MPVLib.command(if (title == null) arrayOf("sub-add", path, "cached") else arrayOf("sub-add", path, "cached", title))
   }
 
   fun selectSub(id: Int) {
+    val shouldResume = !paused.value
     val selectedSubs = selectedSubtitles.value
     _selectedSubtitles.update {
       when (id) {
@@ -269,6 +279,7 @@ class PlayerViewModel(
     }
     activity.player.secondarySid = _selectedSubtitles.value.second
     activity.player.sid = _selectedSubtitles.value.first
+    if (shouldResume) unpause()
   }
 
   fun updateSubtitle(sid: Int, secondarySid: Int) {
