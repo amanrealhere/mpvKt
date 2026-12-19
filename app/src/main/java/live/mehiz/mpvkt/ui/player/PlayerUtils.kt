@@ -52,3 +52,10 @@ internal val imageExtensions = listOf(
   "apng", "bmp", "exr", "gif", "j2c", "j2k", "jfif", "jp2", "jpc", "jpe", "jpeg", "jpg",
   "jpg2", "png", "tga", "tif", "tiff", "webp",
 )
+
+internal fun isDirectHttpUrl(value: String): Boolean {
+  val uri = Uri.parse(value.trim())
+  return uri.isHierarchical &&
+    uri.scheme in setOf("http", "https") &&
+    !uri.host.isNullOrBlank()
+}

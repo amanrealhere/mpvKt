@@ -211,6 +211,16 @@ class PlayerViewModel(
     } else {
       url
     } ?: return
+    addAudioPath(path)
+  }
+
+  fun addAudioFromUrl(url: String) {
+    val directUrl = url.trim()
+    if (!isDirectHttpUrl(directUrl)) return
+    addAudioPath(directUrl)
+  }
+
+  private fun addAudioPath(path: String) {
     MPVLib.command(arrayOf("audio-add", path, "cached"))
   }
 
@@ -229,6 +239,16 @@ class PlayerViewModel(
     } else {
       url
     } ?: return
+    addSubtitlePath(path)
+  }
+
+  fun addSubtitleFromUrl(url: String) {
+    val directUrl = url.trim()
+    if (!isDirectHttpUrl(directUrl)) return
+    addSubtitlePath(directUrl)
+  }
+
+  private fun addSubtitlePath(path: String) {
     MPVLib.command(arrayOf("sub-add", path, "cached"))
   }
 
