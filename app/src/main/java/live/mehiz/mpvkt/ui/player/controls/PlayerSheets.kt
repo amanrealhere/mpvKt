@@ -129,21 +129,33 @@ fun PlayerSheets() {
   }
 
   trackUrlTarget?.let { target ->
-    AddTrackFromUrlDialog(
-      title = androidx.compose.ui.res.stringResource(
-        when (target) {
-          TrackUrlTarget.Audio -> R.string.player_sheets_add_ext_audio_url
-          TrackUrlTarget.Subtitle -> R.string.player_sheets_add_ext_sub_url
-        },
-      ),
+    ExternalTrackUrlDialog(
+      target = target,
+      viewModel = viewModel,
       onDismissRequest = { trackUrlTarget = null },
-      onAdd = { url ->
-        when (target) {
-          TrackUrlTarget.Audio -> viewModel.addAudioFromUrl(url)
-          TrackUrlTarget.Subtitle -> viewModel.addSubtitleFromUrl(url)
-        }
-        trackUrlTarget = null
-      },
     )
   }
+}
+
+@Composable
+private fun ExternalTrackUrlDialog(
+  target: TrackUrlTarget,
+  viewModel: PlayerViewModel,
+  onDismissRequest: () -> Unit,
+) {
+  val titleRes = when (target) {
+    TrackUrlTarget.Audio -> R.string.player_sheets_add_ext_audio_url
+    TrackUrlTarget.Subtitle -> R.string.player_sheets_add_ext_sub_url
+  }
+  AddTrackFromUrlDialog(
+    title = androidx.compose.ui.res.stringResource(titleRes),
+    onDismissRequest = onDismissRequest,
+    onAdd = { url ->
+      when (target) {
+        TrackUrlTarget.Audio -> viewModel.addAudioFromUrl(url)
+        TrackUrlTarget.Subtitle -> viewModel.addSubtitleFromUrl(url)
+      }
+      onDismissRequest()
+    },
+  )
 }
