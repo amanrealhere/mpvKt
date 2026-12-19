@@ -15,19 +15,14 @@ plugins {
 android {
   namespace = "live.mehiz.mpvkt"
   compileSdk = 34
-
   defaultConfig {
     applicationId = "live.mehiz.mpvkt"
     minSdk = 21
     targetSdk = 34
     versionCode = 12
     versionName = "0.1.6"
-
-    vectorDrawables {
-      useSupportLibrary = true
-    }
-
-    buildConfigField("String", "GIT_SHA", "\"${getCommitSha()}\"")
+    vectorDrawables { useSupportLibrary = true }
+    buildConfigField("String", "GIT_SHA", "\"\${getCommitSha()}\"")
     buildConfigField("int", "GIT_COUNT", getCommitCount())
   }
   splits {
@@ -38,54 +33,36 @@ android {
       isUniversalApk = true
     }
   }
-
   buildTypes {
     named("release") {
       isMinifyEnabled = true
       isShrinkResources = false
-      proguardFiles(
-        getDefaultProguardFile("proguard-android-optimize.txt"),
-        "proguard-rules.pro",
-      )
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     create("preview") {
       initWith(getByName("release"))
-
       signingConfig = signingConfigs["debug"]
       applicationIdSuffix = ".preview"
-      versionNameSuffix = "-${getCommitCount()}"
+      versionNameSuffix = "-\${getCommitCount()}"
     }
     named("debug") {
       applicationIdSuffix = ".debug"
-      versionNameSuffix = "-${getCommitCount()}"
+      versionNameSuffix = "-\${getCommitCount()}"
     }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  kotlinOptions {
-    jvmTarget = "17"
-  }
+  kotlinOptions { jvmTarget = "17" }
   buildFeatures {
     compose = true
     viewBinding = true
     buildConfig = true
   }
-  composeCompiler {
-    includeSourceInformation = true
-  }
-  packaging {
-    resources {
-      excludes += "/META-INF/{AL2.0,LGPL2.1}"
-    }
-  }
-  val abiCodes = mapOf(
-    "armeabi-v7a" to 1,
-    "arm64-v8a" to 2,
-    "x86" to 3,
-    "x86_64" to 4,
-  )
+  composeCompiler { includeSourceInformation = true }
+  packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+  val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
   androidComponents {
     onVariants { variant ->
       variant.outputs.forEach { output ->
@@ -94,13 +71,29 @@ android {
       }
     }
   }
-  androidResources {
-    generateLocaleConfig = true
-  }
+  androidResources { generateLocaleConfig = true }
 }
 
-room {
-  schemaDirectory("$projectDir/schemas")
+room { schemaDirectory("$projectDir/schemas") }
+
+val mpvAndroidAar = layout.buildDirectory.file("downloads/mpv-android-lib-v0.1.3.aar")
+val downloadMpvAndroidAar = tasks.register("downloadMpvAndroidAar") {
+  outputs.file(mpvAndroidAar)
+  doLast {
+    val destination = mpvAndroidAar.get().asFile
+    destination.parentFile.mkdirs()
+    java.net.URL("https://github.com/abdallahmehiz/mpv-android/releases/download/v0.1.3/mpv-android-lib-v0.1.3.aar")
+      .openConnection()
+      .apply {
+        connectTimeout = 30_000
+        readTimeout = 120_000
+      }
+      .getInputStream()
+      .use { input -> destination.outputStream().use { output -> input.copyTo(output) } }
+    check(destination.length() == 54_585_087L) {
+      "Unexpected mpv Android AAR size: ${destination.length()} bytes"
+    }
+  }
 }
 
 dependencies {
@@ -120,24 +113,19 @@ dependencies {
   implementation(libs.material)
   implementation(libs.androidx.preferences.ktx)
   implementation(libs.mediasession)
-
-  implementation(libs.mpv.lib)
-
+  implementation(files(mpvAndroidAar).builtBy(downloadMpvAndroidAar))
   implementation(libs.seeker)
   implementation(libs.bundles.koin)
   implementation(libs.bundles.voyager)
   implementation(libs.compose.prefs)
   implementation(libs.bundles.about.libs)
   implementation(libs.simple.icons)
-
   implementation(libs.room.runtime)
   ksp(libs.room.compiler)
   implementation(libs.room.ktx)
-
   implementation(libs.detekt.gradle.plugin)
   detektPlugins(libs.detekt.rules.compose)
   detektPlugins(libs.detekt.formatter)
-
   implementation(libs.kotlinx.immutable.collections)
   implementation(libs.truetype.parser)
   implementation(libs.fsaf)
@@ -170,6 +158,4 @@ fun runCommand(command: String): String {
   return String(stdOut.toByteArray()).trim()
 }
 
-aboutLibraries {
-  excludeFields = arrayOf("generated")
-}
+aboutLibraries { excludeFields = arrayOf("generated") }
