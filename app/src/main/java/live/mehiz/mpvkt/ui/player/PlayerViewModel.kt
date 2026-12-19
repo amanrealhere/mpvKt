@@ -150,6 +150,7 @@ class PlayerViewModel(
   }
 
   private var trackLoadingJob: Job? = null
+  // Wait for mpv's track-list notification before restoring playback after an external track load.
   private var resumeAfterTrackAdd = false
   fun loadTracks() {
     trackLoadingJob?.cancel()
