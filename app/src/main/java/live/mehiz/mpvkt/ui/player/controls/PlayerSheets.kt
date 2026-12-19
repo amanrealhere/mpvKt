@@ -5,11 +5,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.update
 import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.PlayerViewModel
 import live.mehiz.mpvkt.ui.player.Sheets
+import live.mehiz.mpvkt.ui.player.controls.components.sheets.AddTrackFromUrlDialog
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.AudioTracksSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.ChaptersSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.DecodersSheet
@@ -17,6 +21,11 @@ import live.mehiz.mpvkt.ui.player.controls.components.sheets.MoreSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.PlaybackSpeedSheet
 import live.mehiz.mpvkt.ui.player.controls.components.sheets.SubtitlesSheet
 import org.koin.compose.koinInject
+
+private enum class TrackUrlTarget {
+  Audio,
+  Subtitle,
+}
 
 @Composable
 fun PlayerSheets() {
@@ -26,6 +35,7 @@ fun PlayerSheets() {
   val audioTracks by viewModel.audioTracks.collectAsState()
   val selectedAudio by viewModel.selectedAudio.collectAsState()
   val sheetShown by viewModel.sheetShown.collectAsState()
+  var trackUrlTarget by remember { mutableStateOf<TrackUrlTarget?>(null) }
   val onDismissRequest: () -> Unit = {
     viewModel.sheetShown.update { Sheets.None }
     viewModel.showControls()
@@ -45,6 +55,7 @@ fun PlayerSheets() {
         selectedTracks = selectedSubs.toList().toImmutableList(),
         onSelect = { viewModel.selectSub(it) },
         onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+        onAddSubtitleFromUrl = { trackUrlTarget = TrackUrlTarget.Subtitle },
         onOpenSubtitleSettings = {
           viewModel.panelShown.update { Panels.SubtitleSettings }
           onDismissRequest()
@@ -69,6 +80,7 @@ fun PlayerSheets() {
         selectedAudio,
         { viewModel.selectAudio(it) },
         { audioPicker.launch(arrayOf("*/*")) },
+        onAddAudioFromUrl = { trackUrlTarget = TrackUrlTarget.Audio },
         onOpenDelayPanel = {
           viewModel.panelShown.update { Panels.AudioDelay }
           onDismissRequest()
@@ -113,5 +125,22 @@ fun PlayerSheets() {
     Sheets.PlaybackSpeed -> {
       PlaybackSpeedSheet(onDismissRequest = onDismissRequest)
     }
+  }
+
+  trackUrlTarget?.let { target ->
+    AddTrackFromUrlDialog(
+      title = when (target) {
+        TrackUrlTarget.Audio -> androidx.compose.ui.res.stringResource(R.string.player_sheets_add_ext_audio_url)
+        TrackUrlTarget.Subtitle -> androidx.compose.ui.res.stringResource(R.string.player_sheets_add_ext_sub_url)
+      },
+      onDismissRequest = { trackUrlTarget = null },
+      onAdd = { url ->
+        when (target) {
+          TrackUrlTarget.Audio -> viewModel.addAudioFromUrl(url)
+          TrackUrlTarget.Subtitle -> viewModel.addSubtitleFromUrl(url)
+        }
+        trackUrlTarget = null
+      },
+    )
   }
 }

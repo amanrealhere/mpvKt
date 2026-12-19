@@ -2,6 +2,7 @@ package live.mehiz.mpvkt.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ fun AudioTracksSheet(
   selectedId: Int,
   onSelect: (Int) -> Unit,
   onAddAudioTrack: () -> Unit,
+  onAddAudioFromUrl: () -> Unit,
   onOpenDelayPanel: () -> Unit,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier
@@ -37,15 +39,21 @@ fun AudioTracksSheet(
     tracks,
     onDismissRequest = onDismissRequest,
     header = {
-      AddTrackRow(
-        stringResource(R.string.player_sheets_add_ext_audio),
-        onAddAudioTrack,
-        actions = {
-          IconButton(onClick = onOpenDelayPanel) {
-            Icon(Icons.Default.MoreTime, null)
+      Column {
+        AddTrackRow(
+          stringResource(R.string.player_sheets_add_ext_audio),
+          onAddAudioTrack,
+          actions = {
+            IconButton(onClick = onOpenDelayPanel) {
+              Icon(Icons.Default.MoreTime, null)
+            }
           }
-        }
-      )
+        )
+        AddTrackRow(
+          stringResource(R.string.player_sheets_add_ext_audio_url),
+          onAddAudioFromUrl,
+        )
+      }
     },
     track = {
       AudioTrackRow(
