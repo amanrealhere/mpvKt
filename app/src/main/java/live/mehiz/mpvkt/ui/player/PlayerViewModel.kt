@@ -215,7 +215,10 @@ class PlayerViewModel(
       Uri.parse(url).openContentFd(activity)
     } else {
       url
-    } ?: return
+    } ?: run {
+      if (resumePlayback) unpause()
+      return
+    }
     addAudioPath(path, resumePlayback)
   }
 
@@ -226,7 +229,7 @@ class PlayerViewModel(
   }
 
   private fun addAudioPath(path: String, resumePlayback: Boolean, title: String? = null) {
-    resumeAfterTrackAdd = resumePlayback
+    resumeAfterTrackAdd = resumeAfterTrackAdd || resumePlayback
     MPVLib.command(if (title == null) arrayOf("audio-add", path, "cached") else arrayOf("audio-add", path, "cached", title))
   }
 
@@ -246,7 +249,10 @@ class PlayerViewModel(
       Uri.parse(url).openContentFd(activity)
     } else {
       url
-    } ?: return
+    } ?: run {
+      if (resumePlayback) unpause()
+      return
+    }
     addSubtitlePath(path, resumePlayback)
   }
 

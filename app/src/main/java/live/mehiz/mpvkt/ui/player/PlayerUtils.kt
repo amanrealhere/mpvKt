@@ -74,7 +74,7 @@ internal fun trackUrlDisplayName(value: String): String {
 internal fun shortenedTrackUrl(value: String): String {
   val uri = Uri.parse(value.trim())
   val host = uri.host ?: return value
-  val path = uri.pathSegments.takeLast(2).joinToString("/")
+  val path = uri.lastPathSegment.orEmpty()
   val suffix = if (path.isBlank()) "/…" else "/…/$path"
   return "${uri.scheme}://$host$suffix"
 }
