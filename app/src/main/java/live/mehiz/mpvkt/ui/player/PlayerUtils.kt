@@ -70,11 +70,9 @@ internal fun trackUrlDisplayName(value: String): String {
   return name.take(80)
 }
 
-/** A readable one-line preview that omits long query strings. */
-internal fun shortenedTrackUrl(value: String): String {
-  val uri = Uri.parse(value.trim())
-  val host = uri.host ?: return value
-  val path = uri.lastPathSegment.orEmpty()
-  val suffix = if (path.isBlank()) "/…" else "/…/$path"
-  return "${uri.scheme}://$host$suffix"
+/** Keeps the complete URL recognizable while constraining it to a single UI line. */
+internal fun shortenedTrackUrl(value: String, maxLength: Int = 100): String {
+  val singleLine = value.trim().replace(Regex("\\s+"), " ")
+  if (singleLine.length <= maxLength) return singleLine
+  return singleLine.take(maxLength - 1).trimEnd() + "…"
 }
