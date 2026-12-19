@@ -56,6 +56,6 @@ internal val imageExtensions = listOf(
 internal fun isDirectHttpUrl(value: String): Boolean {
   val uri = Uri.parse(value.trim())
   return uri.isHierarchical &&
-    uri.scheme in setOf("http", "https") &&
+    uri.scheme?.lowercase() in setOf("http", "https") &&
     !uri.host.isNullOrBlank()
 }

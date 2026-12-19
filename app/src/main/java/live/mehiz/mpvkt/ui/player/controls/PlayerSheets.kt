@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.update
+import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.PlayerViewModel
 import live.mehiz.mpvkt.ui.player.Sheets
@@ -129,10 +130,12 @@ fun PlayerSheets() {
 
   trackUrlTarget?.let { target ->
     AddTrackFromUrlDialog(
-      title = when (target) {
-        TrackUrlTarget.Audio -> androidx.compose.ui.res.stringResource(R.string.player_sheets_add_ext_audio_url)
-        TrackUrlTarget.Subtitle -> androidx.compose.ui.res.stringResource(R.string.player_sheets_add_ext_sub_url)
-      },
+      title = androidx.compose.ui.res.stringResource(
+        when (target) {
+          TrackUrlTarget.Audio -> R.string.player_sheets_add_ext_audio_url
+          TrackUrlTarget.Subtitle -> R.string.player_sheets_add_ext_sub_url
+        },
+      ),
       onDismissRequest = { trackUrlTarget = null },
       onAdd = { url ->
         when (target) {
