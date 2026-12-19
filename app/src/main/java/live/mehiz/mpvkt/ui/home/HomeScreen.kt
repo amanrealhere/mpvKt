@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import com.github.k1rakishou.fsaf.FileManager
 import `is`.xyz.mpv.Utils.PROTOCOLS
 import live.mehiz.mpvkt.R
+import live.mehiz.mpvkt.preferences.PlayerPreferences
+import org.koin.androidx.compose.koinInject
 import live.mehiz.mpvkt.presentation.Screen
 import live.mehiz.mpvkt.ui.player.PlayerActivity
 import live.mehiz.mpvkt.ui.preferences.PreferencesScreen
@@ -53,6 +57,9 @@ object HomeScreen : Screen() {
   override fun Content() {
     val context = LocalContext.current
     val navigator = LocalNavigator.currentOrThrow
+    val playerPreferences: PlayerPreferences = koinInject()
+    val lastPlayedUri by playerPreferences.lastPlayedUri.collectAsState()
+    val lastPlayedName by playerPreferences.lastPlayedName.collectAsState()
     Scaffold(
       topBar = {
         TopAppBar(
@@ -78,6 +85,17 @@ object HomeScreen : Screen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
       ) {
+        if (lastPlayedUri.isNotBlank()) {
+          Card(
+            onClick = { playFile(lastPlayedUri, context) },
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
+          ) {
+            Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
+              Text("Continue watching", style = MaterialTheme.typography.labelMedium)
+              Text(lastPlayedName.ifBlank { Uri.parse(lastPlayedUri).lastPathSegment.orEmpty() })
+            }
+          }
+        }
         var uri by remember { mutableStateOf("") }
         var isUrlValid by remember { mutableStateOf(true) }
         OutlinedTextField(

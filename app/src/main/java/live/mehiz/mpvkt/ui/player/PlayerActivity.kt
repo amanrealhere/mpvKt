@@ -464,6 +464,10 @@ class PlayerActivity : AppCompatActivity() {
     when (eventId) {
       MPVLib.mpvEventId.MPV_EVENT_FILE_LOADED -> {
         fileName = getFileName(intent)
+        intent.data?.toString()?.let { mediaUri ->
+          playerPreferences.lastPlayedUri.set(mediaUri)
+          playerPreferences.lastPlayedName.set(fileName)
+        }
         viewModel.mediaTitle.update {
           val mediaTitle = MPVLib.getPropertyString("media-title")
           if (mediaTitle.isBlank() || mediaTitle.isDigitsOnly()) fileName else mediaTitle
