@@ -46,7 +46,10 @@ fun AudioTracksSheet(
           onAddAudioTrack,
           actions = {
             IconButton(onClick = onAddAudioFromUrl) {
-              Icon(Icons.Default.Link, contentDescription = stringResource(R.string.player_sheets_add_ext_audio_url))
+              Icon(
+                Icons.Default.Link,
+                contentDescription = stringResource(R.string.player_sheets_add_ext_audio_url),
+              )
             }
             IconButton(onClick = onOpenDelayPanel) {
               Icon(Icons.Default.MoreTime, contentDescription = null)

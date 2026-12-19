@@ -50,7 +50,10 @@ fun SubtitlesSheet(
           onAddSubtitle,
           actions = {
             IconButton(onClick = onAddSubtitleFromUrl) {
-              Icon(Icons.Default.Link, contentDescription = stringResource(R.string.player_sheets_add_ext_sub_url))
+              Icon(
+                Icons.Default.Link,
+                contentDescription = stringResource(R.string.player_sheets_add_ext_sub_url),
+              )
             }
             IconButton(onClick = onOpenSubtitleSettings) {
               Icon(Icons.Default.Palette, contentDescription = null)

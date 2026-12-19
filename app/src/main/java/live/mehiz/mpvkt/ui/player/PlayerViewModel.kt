@@ -230,7 +230,12 @@ class PlayerViewModel(
 
   private fun addAudioPath(path: String, resumePlayback: Boolean, title: String? = null) {
     resumeAfterTrackAdd = resumeAfterTrackAdd || resumePlayback
-    MPVLib.command(if (title == null) arrayOf("audio-add", path, "cached") else arrayOf("audio-add", path, "cached", title))
+    val command = if (title == null) {
+      arrayOf("audio-add", path, "cached")
+    } else {
+      arrayOf("audio-add", path, "cached", title)
+    }
+    MPVLib.command(command)
   }
 
   fun selectAudio(id: Int) {
@@ -264,7 +269,12 @@ class PlayerViewModel(
 
   private fun addSubtitlePath(path: String, resumePlayback: Boolean, title: String? = null) {
     resumeAfterTrackAdd = resumePlayback
-    MPVLib.command(if (title == null) arrayOf("sub-add", path, "cached") else arrayOf("sub-add", path, "cached", title))
+    val command = if (title == null) {
+      arrayOf("sub-add", path, "cached")
+    } else {
+      arrayOf("sub-add", path, "cached", title)
+    }
+    MPVLib.command(command)
   }
 
   fun selectSub(id: Int) {
