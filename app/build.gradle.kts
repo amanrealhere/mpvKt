@@ -22,7 +22,7 @@ android {
     versionCode = 12
     versionName = "0.1.6"
     vectorDrawables { useSupportLibrary = true }
-    buildConfigField("String", "GIT_SHA", "\"\${getCommitSha()}\"")
+    buildConfigField("String", "GIT_SHA", "\"${getCommitSha()}\"")
     buildConfigField("int", "GIT_COUNT", getCommitCount())
   }
   splits {
@@ -42,11 +42,11 @@ android {
     create("preview") {
       initWith(getByName("release"))
       applicationIdSuffix = ".preview"
-      versionNameSuffix = "-\${getCommitCount()}"
+      versionNameSuffix = "-${getCommitCount()}"
     }
     named("debug") {
       applicationIdSuffix = ".debug"
-      versionNameSuffix = "-\${getCommitCount()}"
+      versionNameSuffix = "-${getCommitCount()}"
     }
   }
   compileOptions {
