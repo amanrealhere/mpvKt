@@ -49,8 +49,11 @@ fun PlayerSheets() {
       val subtitlesPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
-        if (it != null) viewModel.addSubtitle(it, resumeAfterPicker)
-        else if (resumeAfterPicker) viewModel.unpause()
+        if (it != null) {
+          viewModel.addSubtitle(it, resumeAfterPicker)
+        } else if (resumeAfterPicker) {
+          viewModel.unpause()
+        }
         resumeAfterPicker = false
       }
       SubtitlesSheet(
@@ -79,8 +82,11 @@ fun PlayerSheets() {
       val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
       ) {
-        if (it != null) viewModel.addAudio(it, resumeAfterPicker)
-        else if (resumeAfterPicker) viewModel.unpause()
+        if (it != null) {
+          viewModel.addAudio(it, resumeAfterPicker)
+        } else if (resumeAfterPicker) {
+          viewModel.unpause()
+        }
         resumeAfterPicker = false
       }
       AudioTracksSheet(
