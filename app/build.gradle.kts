@@ -1,6 +1,7 @@
 import com.android.build.api.variant.FilterConfiguration
 import io.gitlab.arturbosch.detekt.Detekt
 import org.apache.commons.io.output.ByteArrayOutputStream
+import java.net.URL
 
 plugins {
   alias(libs.plugins.ksp)
@@ -81,7 +82,7 @@ val downloadMpvAndroidAar = tasks.register("downloadMpvAndroidAar") {
   doLast {
     val destination = mpvAndroidAar.get().asFile
     destination.parentFile.mkdirs()
-    java.net.URL("https://github.com/abdallahmehiz/mpv-android/releases/download/v0.1.3/mpv-android-lib-v0.1.3.aar")
+    URL("https://github.com/abdallahmehiz/mpv-android/releases/download/v0.1.3/mpv-android-lib-v0.1.3.aar")
       .openConnection()
       .apply {
         connectTimeout = 30_000
