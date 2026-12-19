@@ -1,11 +1,10 @@
 name: Make Nightly
 
-permissions:
-  contents: write
-
 on:
   workflow_dispatch:
-  push:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,99 +26,47 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build with Gradle
+      - name: Build debug-signed preview APKs
         run: ./gradlew assemblePreview
 
-      - name: Install Android build tools
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          sdkmanager_path="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          if [[ -z "$sdkmanager_path" ]]; then
-            sdkmanager_path="$(command -v sdkmanager || true)"
-          fi
-          if [[ -z "$sdkmanager_path" ]]; then
-            echo "Could not locate Android sdkmanager under $sdk_root"
-            exit 1
-          fi
-          "$sdkmanager_path" --install "build-tools;34.0.0"
-
-      - name: Decode release keystore
-        env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$SIGNING_KEYSTORE_BASE64" || {
-            echo "SIGNING_KEYSTORE secret is not configured"
-            exit 1
-          }
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mpvkt-release.jks"
-          test -s "$RUNNER_TEMP/mpvkt-release.jks"
-
-      - name: Sign and verify APKs
-        env:
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          apksigner="$sdk_root/build-tools/34.0.0/apksigner"
-          test -x "$apksigner" || {
-            echo "apksigner was not installed at $apksigner"
-            exit 1
-          }
-          test -n "$SIGNING_KEY_ALIAS"
-          test -n "$SIGNING_STORE_PASSWORD"
-          export APKSIGNER_KEY_PASSWORD="${KEY_PASSWORD:-$SIGNING_STORE_PASSWORD}"
-
-          shopt -s nullglob
-          unsigned_apks=(app/build/outputs/apk/preview/*-unsigned.apk)
-          if [[ "${#unsigned_apks[@]}" -ne 5 ]]; then
-            echo "Expected five ABI APKs, found ${#unsigned_apks[@]}"
-            printf '%s\n' "${unsigned_apks[@]}"
-            exit 1
-          fi
-
-          for apk in "${unsigned_apks[@]}"; do
-            signed_apk="${apk%-unsigned.apk}-signed.apk"
-            "$apksigner" sign \
-              --ks "$RUNNER_TEMP/mpvkt-release.jks" \
-              --ks-key-alias "$SIGNING_KEY_ALIAS" \
-              --ks-pass env:SIGNING_STORE_PASSWORD \
-              --key-pass env:APKSIGNER_KEY_PASSWORD \
-              --out "$signed_apk" \
-              "$apk"
-            "$apksigner" verify --verbose "$signed_apk"
-          done
-
-      - name: Copy signed APKs
+      - name: Collect preview APKs
         shell: bash
         run: |
           set -euo pipefail
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            cp "app/build/outputs/apk/preview/app-${abi}-preview-signed.apk" "mpvKt-${abi}.apk"
+            apk="app/build/outputs/apk/preview/app-${abi}-preview.apk"
+            test -s "$apk" || {
+              echo "Expected preview APK was not produced: $apk"
+              exit 1
+            }
+            cp "$apk" "mpvKt-${abi}.apk"
           done
 
-      - name: Publish APKs as a GitHub Release
+      - name: Publish manual nightly as a GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="$GITHUB_RUN_ID"
-          notes="Automated preview APKs from workflow run $GITHUB_RUN_ID. Commit: $GITHUB_SHA. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          release_api="repos/$GITHUB_REPOSITORY/releases"
+          notes="Manually dispatched experimental preview APKs from workflow run $GITHUB_RUN_ID. Commit: $GITHUB_SHA. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" mpvKt-*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          release_id="$(gh api "$release_api/tags/$tag" --jq .id 2>/dev/null || true)"
+          if [[ -z "$release_id" ]]; then
+            release_id="$(gh api --method POST "$release_api" \
+              -f tag_name="$tag" \
+              -f name="Manual nightly #$GITHUB_RUN_NUMBER" \
+              -f body="$notes" \
+              -f prerelease=true \
+              -f make_latest=false \
+              --jq .id)"
           else
-            gh release create "$tag" mpvKt-*.apk \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "Nightly build #$GITHUB_RUN_NUMBER" \
-              --prerelease \
-              --notes "$notes"
+            gh api --method PATCH "$release_api/$release_id" \
+              -f name="Manual nightly #$GITHUB_RUN_NUMBER" \
+              -f body="$notes" \
+              -f prerelease=true \
+              -f make_latest=false >/dev/null
           fi
+
+          gh release upload "$tag" mpvKt-*.apk --clobber --repo "$GITHUB_REPOSITORY"

@@ -4,7 +4,7 @@ on:
   push:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -24,5 +24,47 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build with Gradle
+      - name: Build and run static analysis
         run: ./gradlew detekt assembleDebug
+
+      - name: Collect debug-signed APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="app/build/outputs/apk/debug/app-${abi}-debug.apk"
+            test -s "$apk" || {
+              echo "Expected APK was not produced: $apk"
+              exit 1
+            }
+            cp "$apk" "mpvKt-${abi}.apk"
+          done
+
+      - name: Publish APKs as the latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_RUN_ID"
+          release_api="repos/$GITHUB_REPOSITORY/releases"
+          notes="Experimental debug-signed APKs from workflow run $GITHUB_RUN_ID. Commit: $GITHUB_SHA. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+          release_id="$(gh api "$release_api/tags/$tag" --jq .id 2>/dev/null || true)"
+          if [[ -z "$release_id" ]]; then
+            release_id="$(gh api --method POST "$release_api" \
+              -f tag_name="$tag" \
+              -f name="Build #$GITHUB_RUN_NUMBER" \
+              -f body="$notes" \
+              -f prerelease=false \
+              -f make_latest=true \
+              --jq .id)"
+          else
+            gh api --method PATCH "$release_api/$release_id" \
+              -f name="Build #$GITHUB_RUN_NUMBER" \
+              -f body="$notes" \
+              -f prerelease=false \
+              -f make_latest=true >/dev/null
+          fi
+
+          gh release upload "$tag" mpvKt-*.apk --clobber --repo "$GITHUB_REPOSITORY"
