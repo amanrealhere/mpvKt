@@ -54,10 +54,10 @@ jobs:
           trap 'rm -f "$private_key" "$certificate"' EXIT
 
           curl --fail --location --silent --show-error --retry 3 \
-            "https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8" \
+            "https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8" \
             --output "$private_key"
           curl --fail --location --silent --show-error --retry 3 \
-            "https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem" \
+            "https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem" \
             --output "$certificate"
           chmod 600 "$private_key" "$certificate"
 
