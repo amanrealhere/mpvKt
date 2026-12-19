@@ -64,7 +64,7 @@ jobs:
             gh api --method PATCH "$release_api/$release_id" \
               -f name="Build #$GITHUB_RUN_NUMBER" \
               -f body="$notes" \
-              -f prerelease=false \
+              -F prerelease=false \
               -f make_latest=true >/dev/null
           fi
 
