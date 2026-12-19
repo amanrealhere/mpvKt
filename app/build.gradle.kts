@@ -42,10 +42,15 @@ android {
     }
     create("preview") {
       initWith(getByName("release"))
+      // Experimental preview builds use Android's local debug key; no release secrets required.
+      signingConfig = signingConfigs.getByName("debug")
+      isDebuggable = true
       applicationIdSuffix = ".preview"
       versionNameSuffix = "-${getCommitCount()}"
     }
     named("debug") {
+      signingConfig = signingConfigs.getByName("debug")
+      isDebuggable = true
       applicationIdSuffix = ".debug"
       versionNameSuffix = "-${getCommitCount()}"
     }
