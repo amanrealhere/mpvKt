@@ -43,7 +43,4 @@ class PlayerPreferences(
   val defaultBrightness = preferenceStore.getFloat("default_brightness", -1f)
 
   val allowGesturesInPanels = preferenceStore.getBoolean("allow_gestures_in_panels")
-
-  val lastPlayedUri = preferenceStore.getString("last_played_uri")
-  val lastPlayedName = preferenceStore.getString("last_played_name")
 }

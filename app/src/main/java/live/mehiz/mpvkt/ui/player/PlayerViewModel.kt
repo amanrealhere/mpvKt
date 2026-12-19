@@ -168,14 +168,7 @@ class PlayerViewModel(
           if (!possibleTrackTypes.contains(type) || type == null) continue
           when (type) {
             "sub" -> subTracks.add(Track(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
-            "audio" -> {
-              val title = getTrackTitle(i)
-              val externalUrl = MPVLib.getPropertyString("track-list/$i/external-filename")
-              val displayTitle = title.ifBlank {
-                externalUrl?.takeIf { it.isNotBlank() }?.let(::shortenedTrackUrl).orEmpty()
-              }
-              audioTracks.add(Track(getTrackMPVId(i), displayTitle, getTrackLanguage(i)))
-            }
+            "audio" -> audioTracks.add(Track(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
             "video" -> vidTracks.add(Track(getTrackMPVId(i), getTrackTitle(i), getTrackLanguage(i)))
             else -> error("Unrecognized track type")
           }
