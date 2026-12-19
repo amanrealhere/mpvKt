@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup JDK 17
         uses: actions/setup-java@v5
@@ -24,48 +26,90 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build and run static analysis
-        run: ./gradlew detekt assembleDebug
+      - name: Build optimized release APKs
+        run: ./gradlew detekt assembleRelease
 
-      - name: Collect debug-signed APKs
+      - name: Download signing material and sign release APKs
         shell: bash
         run: |
           set -euo pipefail
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk_root" || {
+            echo "Android SDK path is not configured"
+            exit 1
+          }
+
+          build_tools="$(find "$sdk_root/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$build_tools" || {
+            echo "Android SDK build-tools were not found"
+            exit 1
+          }
+
+          key_dir="$RUNNER_TEMP/mpvkt-signing"
+          mkdir -p "$key_dir"
+          chmod 700 "$key_dir"
+          private_key="$key_dir/private.pk8"
+          certificate="$key_dir/certificate.pem"
+          trap 'rm -f "$private_key" "$certificate"' EXIT
+
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8" \
+            --output "$private_key"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem" \
+            --output "$certificate"
+          chmod 600 "$private_key" "$certificate"
+
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            apk="app/build/outputs/apk/debug/app-${abi}-debug.apk"
-            test -s "$apk" || {
-              echo "Expected APK was not produced: $apk"
+            unsigned_apk="app/build/outputs/apk/release/app-${abi}-release-unsigned.apk"
+            aligned_apk="$RUNNER_TEMP/mpvKt-${abi}-aligned.apk"
+            signed_apk="mpvKt-${abi}.apk"
+
+            test -s "$unsigned_apk" || {
+              echo "Expected optimized release APK was not produced: $unsigned_apk"
               exit 1
             }
-            cp "$apk" "mpvKt-${abi}.apk"
+
+            "$build_tools/zipalign" -f -p 4 "$unsigned_apk" "$aligned_apk"
+            "$build_tools/apksigner" sign \
+              --key "$private_key" \
+              --cert "$certificate" \
+              --out "$signed_apk" \
+              "$aligned_apk"
+            "$build_tools/apksigner" verify --verbose "$signed_apk"
+            rm -f "$aligned_apk"
           done
 
-      - name: Publish APKs as the latest GitHub Release
+      - name: Publish a unique GitHub Release for this build
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          tag="$GITHUB_RUN_ID"
-          release_api="repos/$GITHUB_REPOSITORY/releases"
-          notes="Experimental debug-signed APKs from workflow run $GITHUB_RUN_ID. Commit: $GITHUB_SHA. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
-          release_id="$(gh api "$release_api/tags/$tag" --jq .id 2>/dev/null || true)"
-          if [[ -z "$release_id" ]]; then
-            release_id="$(gh api --method POST "$release_api" \
+          short_sha="${GITHUB_SHA:0:7}"
+          tag="mpvKt-${GITHUB_RUN_ID}-${short_sha}"
+          release_api="repos/$GITHUB_REPOSITORY/releases"
+          notes="Optimized, R8-minified release APKs signed with the project's published experimental RSA key pair.\n\nCommit: $GITHUB_SHA\nWorkflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+          # A run ID makes each build's tag unique. On reruns, retain the existing
+          # release and add only missing assets; never replace an uploaded APK.
+          if ! gh api "$release_api/tags/$tag" >/dev/null 2>&1; then
+            gh api --method POST "$release_api" \
               -f tag_name="$tag" \
               -f target_commitish="$GITHUB_SHA" \
-              -f name="Build #$GITHUB_RUN_NUMBER" \
-              -f body="$notes" \
-              -F prerelease=false \
-              -f make_latest=true \
-              --jq .id)"
-          else
-            gh api --method PATCH "$release_api/$release_id" \
-              -f name="Build #$GITHUB_RUN_NUMBER" \
+              -f name="mpvKt build $GITHUB_RUN_NUMBER ($short_sha)" \
               -f body="$notes" \
               -F prerelease=false \
               -f make_latest=true >/dev/null
           fi
 
-          gh release upload "$tag" mpvKt-*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          existing_assets="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          for apk in mpvKt-*.apk; do
+            if ! grep -Fxq "$apk" <<< "$existing_assets"; then
+              gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY"
+            else
+              echo "Keeping existing release asset unchanged: $apk"
+            fi
+          done
