@@ -30,7 +30,7 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew assemblePreview
 
-      - name: Sign apk
+      - name: Sign APKs with the release keystore
         uses: r0adkll/sign-android-release@v1
         with:
           releaseDirectory: app/build/outputs/apk/preview
@@ -41,37 +41,29 @@ jobs:
         env:
           BUILD_TOOLS_VERSION: "34.0.0"
 
-      - name: Copy build artifacts
+      - name: Copy signed APKs
+        shell: bash
         run: |
-          set -e
-          
-          declare -a apks=("universal" "arm64-v8a" "armeabi-v7a" "x86" "x86_64")
+          set -euo pipefail
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            cp "app/build/outputs/apk/preview/app-${abi}-preview-signed.apk" "mpvKt-${abi}.apk"
+          done
 
-          printf "%s\n" "${apks[@]}" | xargs -n 1 -I {} sh -c '
-          cp app/build/outputs/apk/preview/app-{}-preview-signed.apk mpvKt-{}.apk'
-
-      - name: Upload the universal artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish APKs as a GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          path: ./mpvKt-universal*
-          name: universal
-      - name: Upload the arm64-v8a artifact
-        uses: actions/upload-artifact@v4
-        with:
-          path: ./mpvKt-arm64-v8a*
-          name: arm64-v8a
-      - name: Upload the armeabi-v7a artifact
-        uses: actions/upload-artifact@v4
-        with:
-          path: ./mpvKt-armeabi-v7a*
-          name: armeabi-v7a
-      - name: Upload the x86 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          path: ./mpvKt-x86*
-          name: x86
-      - name: Upload the x86_64 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          path: ./mpvKt-x86_64*
-          name: x86_64
+          tag_name: ${{ github.run_id }}
+          name: "Nightly build #${{ github.run_number }}"
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
+          body: |
+            Automated preview APKs from workflow run ${{ github.run_id }}.
+            Commit: ${{ github.sha }}
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          files: |
+            mpvKt-universal.apk
+            mpvKt-arm64-v8a.apk
+            mpvKt-armeabi-v7a.apk
+            mpvKt-x86.apk
+            mpvKt-x86_64.apk
